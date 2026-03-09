@@ -15,12 +15,13 @@ spec:
         memory: "1Gi"
         cpu: "500m"
   - name: playwright
-    image: mcr.microsoft.com/playwright:v1.40.0-jammy
+    # Updated from v1.40.0 to v1.58.2
+    image: mcr.microsoft.com/playwright:v1.58.2-jammy
     command: ["cat"]
     tty: true
     resources:
       limits:
-        memory: "2Gi"   # Browsers need more RAM
+        memory: "4Gi"   # Browsers need more RAM
         cpu: "1"
 """
         }

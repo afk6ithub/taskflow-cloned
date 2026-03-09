@@ -1,8 +1,18 @@
 pipeline {
+
   agent {
-    docker {
-      image 'node:20'
-      args '-u root'
+    kubernetes {
+      yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+  - name: node
+    image: node:20
+    command:
+    - cat
+    tty: true
+"""
     }
   }
 
@@ -10,13 +20,25 @@ pipeline {
 
     stage('Install') {
       steps {
-        sh 'npm install'
+        container('node') {
+          sh 'npm install'
+        }
       }
     }
 
     stage('Unit Tests') {
       steps {
-        sh 'npm run test:unit'
+        container('node') {
+          sh 'npm run test:unit'
+        }
+      }
+    }
+
+    stage('Integration Tests') {
+      steps {
+        container('node') {
+          sh 'npm run test:integration'
+        }
       }
     }
 

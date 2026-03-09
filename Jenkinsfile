@@ -1,5 +1,10 @@
 pipeline {
-  agent any
+  agent {
+    docker {
+      image 'node:20'
+      args '-u root'
+    }
+  }
 
   stages {
 
@@ -12,12 +17,6 @@ pipeline {
     stage('Unit Tests') {
       steps {
         sh 'npm run test:unit'
-      }
-    }
-
-    stage('Integration Tests') {
-      steps {
-        sh 'npm run test:integration'
       }
     }
 

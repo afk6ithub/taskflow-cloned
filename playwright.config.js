@@ -5,6 +5,7 @@ module.exports = defineConfig({
   testDir: './tests/functional',
   timeout: 30000,
   retries: 0,
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://localhost:3000',
     headless: true,

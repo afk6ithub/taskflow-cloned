@@ -37,9 +37,9 @@ The TaskFlow test suite follows the **Testing Pyramid** pattern, with many fast 
 ## Test Pyramid Structure
 
 ```
-        ╱  E2E / Functional  ╲        ← Slow, realistic (Playwright)
+        ╱   E2E / Functional    ╲  ← Slow, realistic (Playwright)
        ╱─────────────────────────╲
-      ╱    Integration Tests      ╲    ← HTTP + DB (Supertest)
+      ╱    Integration Tests      ╲  ← HTTP + DB (Supertest)
      ╱─────────────────────────────╲
     ╱        Unit Tests             ╲  ← Fast, isolated (Jest)
    ╱─────────────────────────────────╲

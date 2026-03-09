@@ -90,21 +90,20 @@ spec:
         */
     }
 
-post {
+    post {
         always {
-            // We MUST enter the playwright container to see the files
             container('playwright') {
                 publishHTML(target: [
-                    allowMissing: false, // Set to false so we know if it fails again
+                    allowMissing: false,
                     alwaysLinkToLastBuild: true,
                     keepAll: true,
                     reportDir: 'playwright-report',
                     reportFiles: 'index.html',
                     reportName: 'Playwright Report'
                 ])
-                
-                // Archive raw results while we're at it
+
                 archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
             }
         }
     }
+}

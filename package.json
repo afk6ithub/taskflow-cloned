@@ -1,0 +1,29 @@
+{
+  "name": "taskflow-tdd-demo",
+  "version": "1.0.0",
+  "description": "Task Manager Web App — TDD & Testing Demo (Unit, Integration, Functional, Manual)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "jest --forceExit --detectOpenHandles",
+    "test:unit": "jest tests/unit --forceExit",
+    "test:integration": "jest tests/integration --forceExit --detectOpenHandles",
+    "test:functional": "npx playwright test",
+    "test:all": "npm run test && npm run test:functional"
+  },
+  "keywords": ["tdd", "testing", "demo", "devops"],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.7.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}

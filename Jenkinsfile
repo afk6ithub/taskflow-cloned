@@ -58,7 +58,15 @@ spec:
         stage('Unit Tests') {
             steps {
                 container('node') {
-                    sh 'npm run test:unit -- --forceExit'
+                    sh 'npm run test:unit -- --forceExit --detectOpenHandles'
+                }
+            }
+        }
+
+        stage('Integration Tests') {
+            steps {
+                container('node') {
+                    sh 'npm run test:integration -- --forceExit --detectOpenHandles'
                 }
             }
         }
@@ -82,15 +90,20 @@ spec:
         */
     }
 
-    post {
+post {
         always {
-            // Replaced publishHTML with archiveArtifacts to avoid "No such DSL method" errors
-            // This works even if you haven't installed the HTML Publisher plugin yet
-            archiveArtifacts artifacts: 'playwright-report/**', allowEmptyArchive: true
+            // This displays the interactive report in the Jenkins UI
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'playwright-report',
+                reportFiles: 'index.html',
+                reportName: 'Playwright Report'
+            ])
+            
+            // We still archive the raw results (videos/screenshots) as a backup
             archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
-        }
-        failure {
-            echo "Pipeline failed. Check the archived Playwright reports for screenshots."
         }
     }
 }

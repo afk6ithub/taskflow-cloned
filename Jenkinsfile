@@ -18,10 +18,20 @@ spec:
 
   stages {
 
-    stage('Install') {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Install Dependencies') {
       steps {
         container('node') {
-          sh 'npm install'
+          sh '''
+          export HOME=/tmp
+          export npm_config_cache=/tmp/.npm
+          npm install
+          '''
         }
       }
     }
@@ -29,7 +39,11 @@ spec:
     stage('Unit Tests') {
       steps {
         container('node') {
-          sh 'npm run test:unit'
+          sh '''
+          export HOME=/tmp
+          export npm_config_cache=/tmp/.npm
+          npm run test:unit
+          '''
         }
       }
     }
@@ -37,10 +51,15 @@ spec:
     stage('Integration Tests') {
       steps {
         container('node') {
-          sh 'npm run test:integration'
+          sh '''
+          export HOME=/tmp
+          export npm_config_cache=/tmp/.npm
+          npm run test:integration
+          '''
         }
       }
     }
 
   }
+
 }

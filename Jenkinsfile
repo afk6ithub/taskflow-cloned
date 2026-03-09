@@ -45,7 +45,7 @@ spec:
                 container('node') {
                     sh '''
                     # Clean previous attempts to avoid binary conflicts
-                    rm -rf node_modules
+                    # rm -rf node_modules
                     npm install
                     
                     # Force a rebuild of native modules for safety
@@ -92,18 +92,19 @@ spec:
 
 post {
         always {
-            // This displays the interactive report in the Jenkins UI
-            publishHTML(target: [
-                allowMissing: true,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'playwright-report',
-                reportFiles: 'index.html',
-                reportName: 'Playwright Report'
-            ])
-            
-            // We still archive the raw results (videos/screenshots) as a backup
-            archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
+            // We MUST enter the playwright container to see the files
+            container('playwright') {
+                publishHTML(target: [
+                    allowMissing: false, // Set to false so we know if it fails again
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'playwright-report',
+                    reportFiles: 'index.html',
+                    reportName: 'Playwright Report'
+                ])
+                
+                // Archive raw results while we're at it
+                archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
+            }
         }
     }
-}

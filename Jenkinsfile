@@ -7,7 +7,7 @@ kind: Pod
 spec:
   containers:
   - name: node
-    image: node:20
+    image: node:24
     command: ["cat"]
     tty: true
     resources:
@@ -21,8 +21,8 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "4Gi"   # Browsers need more RAM
-        cpu: "1"
+        memory: "2Gi"   # Browsers need more RAM
+        cpu: "2"
 """
         }
     }
@@ -40,14 +40,25 @@ spec:
             }
         }
 
-        stage('Install & Unit Test') {
+        stage('Install & Build') {
             steps {
                 container('node') {
                     sh '''
+                    # Clean previous attempts to avoid binary conflicts
+                    rm -rf node_modules
                     npm install
-                    # Added --forceExit to prevent Jest from hanging
-                    npm run test:unit -- --forceExit --detectOpenHandles
+                    
+                    # Force a rebuild of native modules for safety
+                    npm rebuild better-sqlite3
                     '''
+                }
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                container('node') {
+                    sh 'npm run test:unit -- --forceExit'
                 }
             }
         }

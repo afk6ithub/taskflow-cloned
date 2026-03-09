@@ -1,5 +1,4 @@
 pipeline {
-
   agent {
     kubernetes {
       yaml """
@@ -9,57 +8,70 @@ spec:
   containers:
   - name: node
     image: node:20
-    command:
-    - cat
+    command: ["cat"]
+    tty: true
+  - name: playwright
+    image: mcr.microsoft.com/playwright:v1.40.0-jammy
+    command: ["cat"]
     tty: true
 """
     }
   }
 
-  stages {
+  environment {
+    HOME = '/tmp'
+    npm_config_cache = '/tmp/.npm'
+  }
 
+  stages {
     stage('Checkout') {
       steps {
         checkout scm
       }
     }
 
-    stage('Install Dependencies') {
+    stage('Install & Unit Test') {
       steps {
         container('node') {
-          sh '''
-          export HOME=/tmp
-          export npm_config_cache=/tmp/.npm
-          npm install
-          '''
+          sh 'npm install'
+          sh 'npm run test:unit'
         }
       }
     }
 
-    stage('Unit Tests') {
+    stage('Functional Tests') {
       steps {
-        container('node') {
+        container('playwright') {
           sh '''
-          export HOME=/tmp
-          export npm_config_cache=/tmp/.npm
-          npm run test:unit
+          # Start the server in the background
+          npm run dev & 
+          
+          # Wait for the server to be ready on port 3000
+          npx wait-on http://localhost:3000
+          
+          # Run the functional tests
+          npm run test:functional
           '''
         }
       }
     }
-
-    stage('Integration Tests') {
-      steps {
-        container('node') {
-          sh '''
-          export HOME=/tmp
-          export npm_config_cache=/tmp/.npm
-          npm run test:integration
-          '''
-        }
-      }
-    }
-
+    
+    // Build and Deploy stages would follow only if functional tests pass
   }
-
+  
+  post {
+    always {
+      container('playwright') {
+        // Archive Playwright reports (screenshots/videos of failures)
+        publishHTML(target: [
+          allowMissing: true,
+          alwaysLinkToLastBuild: true,
+          keepAll: true,
+          reportDir: 'playwright-report',
+          reportFiles: 'index.html',
+          reportName: 'Playwright Report'
+        ])
+      }
+    }
+  }
 }

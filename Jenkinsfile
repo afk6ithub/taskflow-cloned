@@ -12,15 +12,15 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "8Gi" ##Updating Memory for SonarCube 
+        memory: "8Gi"
         cpu: "1"
   - name: playwright
-    image: mcr.microsoft.com/playwright:v1.58.2-jammy  ##Updated from v1.40.0 to v1.58.2
+    image: mcr.microsoft.com/playwright:v1.58.2-jammy
     command: ["cat"]
     tty: true
     resources:
       limits:
-        memory: "4Gi" ##Browsers need more RAM
+        memory: "4Gi"
         cpu: "1"
 """
         }
@@ -33,6 +33,7 @@ spec:
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -43,11 +44,7 @@ spec:
             steps {
                 container('node') {
                     sh '''
-                    # Clean previous attempts to avoid binary conflicts
-                    # rm -rf node_modules
                     npm install
-                    
-                    # Force a rebuild of native modules for safety
                     npm rebuild better-sqlite3
                     '''
                 }
@@ -58,17 +55,13 @@ spec:
             steps {
                 container('node') {
                     sh '''
-                    # Install ESLint and initialize with default config
                     npm install --save-dev eslint @eslint/js
 
-                    # Run ESLint on source files (console output)
                     npx eslint . --format stylish || true
 
-                    # Generate HTML report for Jenkins (like Playwright)
                     mkdir -p eslint-report
                     npx eslint . --format html -o eslint-report/index.html || true
 
-                    # Generate checkstyle XML report for Jenkins
                     npx eslint . --format checkstyle -o eslint-report.xml || true
                     '''
                 }
@@ -115,8 +108,6 @@ spec:
             steps {
                 container('playwright') {
                     sh '''
-                    # We do NOT start the server here because playwright.config.js 
-                    # is already configured to start it automatically.
                     npm install
                     npx playwright test
                     '''
@@ -124,14 +115,90 @@ spec:
             }
         }
 
-        /* stage('Build & Push') {
-            // Add your buildah commands here
-        }
-        */
     }
 
     post {
+
+        success {
+            container('node') {
+                script {
+
+                    def log = currentBuild.rawBuild.getLog(300).join("\\n")
+
+                    withCredentials([string(credentialsId: 'openai-api-key', variable: 'OPENAI_KEY')]) {
+
+                        def response = sh(
+                          script: """
+curl -s https://api.openai.com/v1/chat/completions \
+-H "Authorization: Bearer $OPENAI_KEY" \
+-H "Content-Type: application/json" \
+-d '{
+  "model": "gpt-4o-mini",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You summarize CI/CD pipelines for engineers."
+    },
+    {
+      "role": "user",
+      "content": "Summarize the Jenkins pipeline execution and highlight what happened in each stage:\\n${log}"
+    }
+  ]
+}'
+                          """,
+                          returnStdout: true
+                        ).trim()
+
+                        echo "=============================="
+                        echo "AI PIPELINE SUMMARY"
+                        echo "=============================="
+                        echo response
+                    }
+                }
+            }
+        }
+
+        failure {
+            container('node') {
+                script {
+
+                    def log = currentBuild.rawBuild.getLog(300).join("\\n")
+
+                    withCredentials([string(credentialsId: 'openai-api-key', variable: 'OPENAI_KEY')]) {
+
+                        def response = sh(
+                          script: """
+curl -s https://api.openai.com/v1/chat/completions \
+-H "Authorization: Bearer $OPENAI_KEY" \
+-H "Content-Type: application/json" \
+-d '{
+  "model": "gpt-4o-mini",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a DevOps expert. Explain Jenkins build failures clearly."
+    },
+    {
+      "role": "user",
+      "content": "Analyze this Jenkins pipeline failure log and explain the root cause:\\n${log}"
+    }
+  ]
+}'
+                          """,
+                          returnStdout: true
+                        ).trim()
+
+                        echo "=============================="
+                        echo "AI FAILURE ANALYSIS"
+                        echo "=============================="
+                        echo response
+                    }
+                }
+            }
+        }
+
         always {
+
             container('node') {
                 publishHTML(target: [
                     allowMissing: true,

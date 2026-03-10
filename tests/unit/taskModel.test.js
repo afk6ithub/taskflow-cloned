@@ -217,3 +217,4 @@ describe('TaskModel.getStats', () => {
     expect(stats.total).toBe(0);
   });
 });
+

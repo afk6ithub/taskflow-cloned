@@ -263,3 +263,4 @@ test.describe('Logout', () => {
     await expect(page.locator('#loginForm')).toBeVisible({ timeout: 5000 });
   });
 });
+

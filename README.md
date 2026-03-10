@@ -73,3 +73,4 @@ Tests the **complete user journey** in a real browser (Playwright): registration
 
 ### Manual Test Plan — `MANUAL_TEST_PLAN.md`
 11 documented test cases for human testers covering UI/UX quality, validation feedback, responsive design, and security basics.
+

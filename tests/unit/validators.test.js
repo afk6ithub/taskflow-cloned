@@ -258,3 +258,4 @@ describe('sanitizeString', () => {
     expect(sanitizeString('Hello World')).toBe('Hello World');
   });
 });
+

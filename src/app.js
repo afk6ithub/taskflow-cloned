@@ -39,3 +39,4 @@ function createApp(dbPath) {
 }
 
 module.exports = createApp;
+

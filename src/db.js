@@ -51,3 +51,4 @@ function resetDb() {
 }
 
 module.exports = { getDb, closeDb, resetDb };
+

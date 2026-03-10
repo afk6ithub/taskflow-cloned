@@ -37,3 +37,4 @@ function generateToken(user) {
 }
 
 module.exports = { authenticate, generateToken, JWT_SECRET };
+

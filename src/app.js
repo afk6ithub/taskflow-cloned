@@ -13,7 +13,7 @@ function createApp(dbPath) {
   app.set('db', db);
 
   // CORS configuration — restrict origins in production
-  const corsOrigin = process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? false : true);
+  const corsOrigin = process.env.CORS_ORIGIN || (process.env.NODE_ENV !== 'production');
   app.use(cors({ origin: corsOrigin }));
   app.use(express.json());
 

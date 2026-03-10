@@ -8,7 +8,7 @@ class UserModel {
   /**
    * Create a new user
    * @param {{ username: string, email: string, password: string }} userData
-   * @returns {{ id: number, username: string, email: string }}
+   * @returns {Promise<{ id: number, username: string, email: string }>}
    */
   async create({ username, email, password }) {
     const hashedPassword = await bcrypt.hash(password, 10);

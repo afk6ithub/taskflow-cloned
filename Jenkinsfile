@@ -68,6 +68,22 @@ spec:
             }
         }
 
+        stage('Unit Tests') {
+            steps {
+                container('node') {
+                    sh 'npx jest tests/unit --forceExit --detectOpenHandles --coverage'
+                }
+            }
+        }
+
+        stage('Integration Tests') {
+            steps {
+                container('node') {
+                    sh 'npm run test:integration -- --forceExit --detectOpenHandles'
+                }
+            }
+        }
+
         stage('SonarCloud Analysis') {
             steps {
                 container('node') {
@@ -78,28 +94,15 @@ spec:
                             sonar-scanner \
                               -Dsonar.projectKey=stv707_taskflow \
                               -Dsonar.organization=stv707 \
-                              -Dsonar.sources=. \
+                              -Dsonar.sources=src,public \
+                              -Dsonar.tests=tests \
+                              -Dsonar.exclusions=node_modules/**,coverage/**,playwright-report/**,test-results/**,eslint-report/** \
+                              -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
                               -Dsonar.host.url=https://sonarcloud.io \
                               -Dsonar.token=$SONAR_TOKEN
                             '''
                         }
                     }
-                }
-            }
-        }
-
-        stage('Unit Tests') {
-            steps {
-                container('node') {
-                    sh 'npm run test:unit -- --forceExit --detectOpenHandles'
-                }
-            }
-        }
-
-        stage('Integration Tests') {
-            steps {
-                container('node') {
-                    sh 'npm run test:integration -- --forceExit --detectOpenHandles'
                 }
             }
         }

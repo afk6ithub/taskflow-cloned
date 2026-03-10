@@ -55,6 +55,26 @@ spec:
             }
         }
 
+        stage('SonarCloud Analysis') {
+            steps {
+                container('node') {
+                    withSonarQubeEnv('SonarCloud') {
+                        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                            sh '''
+                            npm install -g sonarqube-scanner
+                            sonar-scanner \
+                              -Dsonar.projectKey=stv707_taskflow \
+                              -Dsonar.organization=stv707 \
+                              -Dsonar.sources=. \
+                              -Dsonar.host.url=https://sonarcloud.io \
+                              -Dsonar.token=$SONAR_TOKEN
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+
         stage('Unit Tests') {
             steps {
                 container('node') {

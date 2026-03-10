@@ -62,8 +62,12 @@ spec:
                     # Install ESLint and initialize with default config
                     npm install --save-dev eslint @eslint/js
 
-                    # Run ESLint on source files
+                    # Run ESLint on source files (console output)
                     npx eslint . --format stylish || true
+
+                    # Generate HTML report for Jenkins (like Playwright)
+                    mkdir -p eslint-report
+                    npx eslint . --format html -o eslint-report/index.html || true
 
                     # Generate checkstyle XML report for Jenkins
                     npx eslint . --format checkstyle -o eslint-report.xml || true
@@ -129,6 +133,19 @@ spec:
 
     post {
         always {
+            container('node') {
+                publishHTML(target: [
+                    allowMissing: true,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'eslint-report',
+                    reportFiles: 'index.html',
+                    reportName: 'ESLint Report'
+                ])
+
+                archiveArtifacts artifacts: 'eslint-report.xml', allowEmptyArchive: true
+            }
+
             container('playwright') {
                 publishHTML(target: [
                     allowMissing: false,
@@ -140,7 +157,6 @@ spec:
                 ])
 
                 archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
-                archiveArtifacts artifacts: 'eslint-report.xml', allowEmptyArchive: true
             }
         }
     }

@@ -28,3 +28,6 @@ Desktop.ini
 *.log
 npm-debug.log*
 
+
+# ESLint HTML report
+eslint-report/

@@ -12,8 +12,9 @@ function createApp(dbPath) {
   const db = getDb(dbPath);
   app.set('db', db);
 
-  // Middleware
-  app.use(cors());
+  // CORS configuration — restrict origins in production
+  const corsOrigin = process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? false : true);
+  app.use(cors({ origin: corsOrigin }));
   app.use(express.json());
 
   // Serve static files

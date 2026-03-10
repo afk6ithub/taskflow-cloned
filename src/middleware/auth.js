@@ -1,6 +1,20 @@
 const jwt = require('jsonwebtoken');
+const crypto = require('node:crypto');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'taskflow-demo-secret-key-2024';
+function getJwtSecret() {
+  if (process.env.JWT_SECRET) {
+    return process.env.JWT_SECRET;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production');
+  }
+  // Non-production fallback: generate a random secret per process start
+  const devSecret = crypto.randomBytes(32).toString('hex');
+  console.warn('WARNING: No JWT_SECRET set. Using random dev secret. Set JWT_SECRET env var for stable tokens.');
+  return devSecret;
+}
+
+const JWT_SECRET = getJwtSecret();
 const JWT_EXPIRES_IN = '24h';
 
 /**

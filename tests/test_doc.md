@@ -27,9 +27,9 @@ The TaskFlow test suite follows the **Testing Pyramid** pattern, with many fast 
 
 | Level | Framework | Files | Test Count |
 |-------|-----------|-------|------------|
-| Unit | Jest | 2 | 39 |
-| Integration | Jest + Supertest | 2 | 25 |
-| Functional / E2E | Playwright | 1 | 7 |
+| Unit | Jest | 2 | 58 |
+| Integration | Jest + Supertest | 2 | 29 |
+| Functional / E2E | Playwright | 1 | 8 |
 | Manual | — | 1 | 11 cases |
 
 ---
@@ -60,6 +60,8 @@ Unit tests validate **single modules in isolation** — no HTTP server, no real 
 These tests exercise five validator/sanitizer functions without any external dependencies.
 
 #### `validateEmail` — 8 tests
+
+> **Regex:** Uses an RFC 5322–compliant pattern (`/^[a-zA-Z0-9.!#$%&'*+/=?^_{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/`) that is safe against ReDoS (catastrophic backtracking). Replaces the previous `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` pattern which was flagged by SonarQube (S5852).
 
 | # | Test | Input | Expected |
 |---|------|-------|----------|
@@ -188,7 +190,7 @@ These tests validate the `TaskModel` class's CRUD methods against an **in-memory
 
 ## 2. Integration Tests
 
-Integration tests exercise **multiple components together** through HTTP. An in-memory Express app is built in `beforeAll` with real routes, middleware, validators, and an in-memory SQLite database. Requests are made via **Supertest**.
+Integration tests exercise **multiple components together** through HTTP. Each test file calls `createApp(':memory:')` from `src/app.js` in `beforeAll`, which creates a full Express application backed by an in-memory SQLite database via `getDb()` from `src/db.js`. This ensures that `app.js`, `db.js`, routes, and middleware all receive proper test coverage. Requests are made via **Supertest**.
 
 ### 2.1 Auth API
 
@@ -345,6 +347,9 @@ Each test case includes step-by-step instructions with expected results and a pa
 ```bash
 # Unit + Integration tests (Jest)
 npm test
+
+# Run with coverage report (generates coverage/lcov.info for SonarCloud)
+npx jest --coverage
 
 # Functional / E2E tests (Playwright — requires running server)
 npm start              # In terminal 1

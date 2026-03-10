@@ -51,27 +51,54 @@ spec:
             }
         }
 
-        stage('Code Style Check (ESLint)') {
-            steps {
-                container('node') {
-                    sh '''
-                    npm install --save-dev eslint @eslint/js
+        stage('Quality Checks') {
+            parallel {
 
-                    npx eslint . --format stylish || true
+                stage('Code Style (ESLint)') {
+                    steps {
+                        container('node') {
+                            sh '''
+                            npm install --save-dev eslint @eslint/js
 
-                    mkdir -p eslint-report
-                    npx eslint . --format html -o eslint-report/index.html || true
+                            npx eslint . --format stylish || true
 
-                    npx eslint . --format checkstyle -o eslint-report.xml || true
-                    '''
+                            mkdir -p eslint-report
+                            npx eslint . --format html -o eslint-report/index.html || true
+
+                            npx eslint . --format checkstyle -o eslint-report.xml || true
+                            '''
+                        }
+                    }
                 }
+
+                stage('Unit Tests') {
+                    steps {
+                        container('node') {
+                            sh 'npx jest tests/unit --forceExit --detectOpenHandles --coverage --coverageDirectory=coverage/unit'
+                        }
+                    }
+                }
+
+                stage('Integration Tests') {
+                    steps {
+                        container('node') {
+                            sh 'npx jest tests/integration --forceExit --detectOpenHandles --coverage --coverageDirectory=coverage/integration'
+                        }
+                    }
+                }
+
             }
         }
 
-        stage('Unit & Integration Tests') {
+        stage('Merge Coverage') {
             steps {
                 container('node') {
-                    sh 'npx jest --forceExit --detectOpenHandles --coverage'
+                    sh '''
+                    mkdir -p coverage
+                    cat coverage/unit/lcov.info coverage/integration/lcov.info > coverage/lcov.info
+                    echo "Merged coverage reports:"
+                    wc -l coverage/unit/lcov.info coverage/integration/lcov.info coverage/lcov.info
+                    '''
                 }
             }
         }

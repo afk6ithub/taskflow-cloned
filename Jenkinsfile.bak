@@ -12,15 +12,15 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "8Gi" ##Updating Memory for SonarCube 
+        memory: "8Gi"
         cpu: "1"
   - name: playwright
-    image: mcr.microsoft.com/playwright:v1.58.2-jammy  ##Updated from v1.40.0 to v1.58.2
+    image: mcr.microsoft.com/playwright:v1.58.2-jammy
     command: ["cat"]
     tty: true
     resources:
       limits:
-        memory: "4Gi" ##Browsers need more RAM
+        memory: "4Gi"
         cpu: "1"
 """
         }
@@ -33,6 +33,7 @@ spec:
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -43,11 +44,7 @@ spec:
             steps {
                 container('node') {
                     sh '''
-                    # Clean previous attempts to avoid binary conflicts
-                    # rm -rf node_modules
                     npm install
-                    
-                    # Force a rebuild of native modules for safety
                     npm rebuild better-sqlite3
                     '''
                 }
@@ -58,19 +55,23 @@ spec:
             steps {
                 container('node') {
                     sh '''
-                    # Install ESLint and initialize with default config
                     npm install --save-dev eslint @eslint/js
 
-                    # Run ESLint on source files (console output)
                     npx eslint . --format stylish || true
 
-                    # Generate HTML report for Jenkins (like Playwright)
                     mkdir -p eslint-report
                     npx eslint . --format html -o eslint-report/index.html || true
 
-                    # Generate checkstyle XML report for Jenkins
                     npx eslint . --format checkstyle -o eslint-report.xml || true
                     '''
+                }
+            }
+        }
+
+        stage('Unit & Integration Tests') {
+            steps {
+                container('node') {
+                    sh 'npx jest --forceExit --detectOpenHandles --coverage'
                 }
             }
         }
@@ -85,7 +86,11 @@ spec:
                             sonar-scanner \
                               -Dsonar.projectKey=stv707_taskflow \
                               -Dsonar.organization=stv707 \
-                              -Dsonar.sources=. \
+                              -Dsonar.sources=src,public \
+                              -Dsonar.tests=tests \
+                              -Dsonar.exclusions=node_modules/**,coverage/**,playwright-report/**,test-results/**,eslint-report/** \
+                              -Dsonar.coverage.exclusions=public/js/**,src/server.js \
+                              -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
                               -Dsonar.host.url=https://sonarcloud.io \
                               -Dsonar.token=$SONAR_TOKEN
                             '''
@@ -95,28 +100,10 @@ spec:
             }
         }
 
-        stage('Unit Tests') {
-            steps {
-                container('node') {
-                    sh 'npm run test:unit -- --forceExit --detectOpenHandles'
-                }
-            }
-        }
-
-        stage('Integration Tests') {
-            steps {
-                container('node') {
-                    sh 'npm run test:integration -- --forceExit --detectOpenHandles'
-                }
-            }
-        }
-
         stage('Functional Tests') {
             steps {
                 container('playwright') {
                     sh '''
-                    # We do NOT start the server here because playwright.config.js 
-                    # is already configured to start it automatically.
                     npm install
                     npx playwright test
                     '''
@@ -124,14 +111,12 @@ spec:
             }
         }
 
-        /* stage('Build & Push') {
-            // Add your buildah commands here
-        }
-        */
     }
 
     post {
+
         always {
+
             container('node') {
                 publishHTML(target: [
                     allowMissing: true,

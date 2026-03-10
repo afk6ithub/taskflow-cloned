@@ -55,6 +55,23 @@ spec:
             }
         }
 
+        stage('Code Style Check (ESLint)') {
+            steps {
+                container('node') {
+                    sh '''
+                    # Install ESLint and initialize with default config
+                    npm install --save-dev eslint @eslint/js
+
+                    # Run ESLint on source files
+                    npx eslint . --format stylish || true
+
+                    # Generate checkstyle XML report for Jenkins
+                    npx eslint . --format checkstyle -o eslint-report.xml || true
+                    '''
+                }
+            }
+        }
+
         stage('SonarCloud Analysis') {
             steps {
                 container('node') {
@@ -123,6 +140,7 @@ spec:
                 ])
 
                 archiveArtifacts artifacts: 'test-results/**', allowEmptyArchive: true
+                archiveArtifacts artifacts: 'eslint-report.xml', allowEmptyArchive: true
             }
         }
     }

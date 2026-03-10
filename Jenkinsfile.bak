@@ -12,8 +12,8 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "1Gi"
-        cpu: "500m"
+        memory: "8Gi" # Updating Memory for SonarCube 
+        cpu: "1"
   - name: playwright
     # Updated from v1.40.0 to v1.58.2
     image: mcr.microsoft.com/playwright:v1.58.2-jammy
@@ -21,8 +21,8 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "2Gi"   # Browsers need more RAM
-        cpu: "2"
+        memory: "4Gi"   # Browsers need more RAM
+        cpu: "1"
 """
         }
     }
@@ -51,6 +51,26 @@ spec:
                     # Force a rebuild of native modules for safety
                     npm rebuild better-sqlite3
                     '''
+                }
+            }
+        }
+
+        stage('SonarCloud Analysis') {
+            steps {
+                container('node') {
+                    withSonarQubeEnv('SonarCloud') {
+                        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                            sh '''
+                            npm install -g sonarqube-scanner
+                            sonar-scanner \
+                              -Dsonar.projectKey=stv707_taskflow \
+                              -Dsonar.organization=stv707 \
+                              -Dsonar.sources=. \
+                              -Dsonar.host.url=https://sonarcloud.io \
+                              -Dsonar.token=$SONAR_TOKEN
+                            '''
+                        }
+                    }
                 }
             }
         }

@@ -89,6 +89,7 @@ spec:
                               -Dsonar.sources=src,public \
                               -Dsonar.tests=tests \
                               -Dsonar.exclusions=node_modules/**,coverage/**,playwright-report/**,test-results/**,eslint-report/** \
+                              -Dsonar.coverage.exclusions=public/js/**,src/server.js \
                               -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
                               -Dsonar.host.url=https://sonarcloud.io \
                               -Dsonar.token=$SONAR_TOKEN

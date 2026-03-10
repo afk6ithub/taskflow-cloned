@@ -10,53 +10,17 @@
  */
 
 const request = require('supertest');
-const Database = require('better-sqlite3');
-const { resetDb } = require('../../src/db');
+const createApp = require('../../src/app');
+const { closeDb, resetDb } = require('../../src/db');
 const TEST_CREDENTIALS = require('../test-credentials');
 
 let app;
-let db;
 let authToken;
 
 beforeAll(async () => {
   resetDb();
-  // Set up in-memory app
-  db = new Database(':memory:');
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      username TEXT NOT NULL UNIQUE,
-      email TEXT NOT NULL UNIQUE,
-      password TEXT NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE IF NOT EXISTS tasks (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      title TEXT NOT NULL,
-      description TEXT DEFAULT '',
-      priority TEXT DEFAULT 'medium',
-      status TEXT DEFAULT 'todo',
-      due_date TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    );
-  `);
-
-  const express = require('express');
-  const cors = require('cors');
-  const authRoutes = require('../../src/routes/authRoutes');
-  const taskRoutes = require('../../src/routes/taskRoutes');
-
-  app = express();
-  app.set('db', db);
-  app.use(cors());
-  app.use(express.json());
-  app.use('/api/auth', authRoutes);
-  app.use('/api/tasks', taskRoutes);
+  // Use createApp with in-memory DB so app.js and db.js get coverage
+  app = createApp(':memory:');
 
   // Register and login a test user
   await request(app)
@@ -75,7 +39,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  db.close();
+  closeDb();
 });
 
 function authHeader() {

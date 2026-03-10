@@ -103,38 +103,44 @@ spec:
             }
         }
 
-        stage('SonarCloud Analysis') {
-            steps {
-                container('node') {
-                    withSonarQubeEnv('SonarCloud') {
-                        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+        stage('Analysis & Functional Tests') {
+            parallel {
+
+                stage('SonarCloud Analysis') {
+                    steps {
+                        container('node') {
+                            withSonarQubeEnv('SonarCloud') {
+                                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                                    sh '''
+                                    npm install -g sonarqube-scanner
+                                    sonar-scanner \
+                                      -Dsonar.projectKey=stv707_taskflow \
+                                      -Dsonar.organization=stv707 \
+                                      -Dsonar.sources=src,public \
+                                      -Dsonar.tests=tests \
+                                      -Dsonar.exclusions=node_modules/**,coverage/**,playwright-report/**,test-results/**,eslint-report/** \
+                                      -Dsonar.coverage.exclusions=public/js/**,src/server.js \
+                                      -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
+                                      -Dsonar.host.url=https://sonarcloud.io \
+                                      -Dsonar.token=$SONAR_TOKEN
+                                    '''
+                                }
+                            }
+                        }
+                    }
+                }
+
+                stage('Functional Tests') {
+                    steps {
+                        container('playwright') {
                             sh '''
-                            npm install -g sonarqube-scanner
-                            sonar-scanner \
-                              -Dsonar.projectKey=stv707_taskflow \
-                              -Dsonar.organization=stv707 \
-                              -Dsonar.sources=src,public \
-                              -Dsonar.tests=tests \
-                              -Dsonar.exclusions=node_modules/**,coverage/**,playwright-report/**,test-results/**,eslint-report/** \
-                              -Dsonar.coverage.exclusions=public/js/**,src/server.js \
-                              -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
-                              -Dsonar.host.url=https://sonarcloud.io \
-                              -Dsonar.token=$SONAR_TOKEN
+                            npm install
+                            npx playwright test
                             '''
                         }
                     }
                 }
-            }
-        }
 
-        stage('Functional Tests') {
-            steps {
-                container('playwright') {
-                    sh '''
-                    npm install
-                    npx playwright test
-                    '''
-                }
             }
         }
 

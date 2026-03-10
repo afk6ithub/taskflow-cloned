@@ -123,7 +123,9 @@ spec:
             container('node') {
                 script {
 
-                    def log = currentBuild.rawBuild.getLog(300).join("\\n")
+                    def fullLog = currentBuild.getLog()
+                    def lines = fullLog.split('\n')
+                    def log = lines[-Math.min(300, lines.size())..-1].join('\\n')
 
                     withCredentials([string(credentialsId: 'openai-api-key', variable: 'OPENAI_KEY')]) {
 
@@ -162,7 +164,9 @@ curl -s https://api.openai.com/v1/chat/completions \
             container('node') {
                 script {
 
-                    def log = currentBuild.rawBuild.getLog(300).join("\\n")
+                    def fullLog = currentBuild.getLog()
+                    def lines = fullLog.split('\n')
+                    def log = lines[-Math.min(300, lines.size())..-1].join('\\n')
 
                     withCredentials([string(credentialsId: 'openai-api-key', variable: 'OPENAI_KEY')]) {
 

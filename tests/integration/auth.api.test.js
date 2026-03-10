@@ -13,6 +13,7 @@ const request = require('supertest');
 const Database = require('better-sqlite3');
 const createApp = require('../../src/app');
 const { resetDb } = require('../../src/db');
+const TEST_CREDENTIALS = require('../test-credentials');
 
 let app;
 let db;
@@ -48,7 +49,7 @@ beforeAll(() => {
   // Create app using our test DB
   const express = require('express');
   const cors = require('cors');
-  const path = require('path');
+
   const authRoutes = require('../../src/routes/authRoutes');
   const taskRoutes = require('../../src/routes/taskRoutes');
 
@@ -74,7 +75,7 @@ describe('POST /api/auth/register', () => {
       .send({
         username: 'testuser',
         email: 'test@example.com',
-        password: 'SecurePass1!'
+        password: TEST_CREDENTIALS.defaultUser.password
       });
 
     expect(res.status).toBe(201);
@@ -91,7 +92,7 @@ describe('POST /api/auth/register', () => {
       .send({
         username: 'anotheruser',
         email: 'test@example.com',
-        password: 'SecurePass1!'
+        password: TEST_CREDENTIALS.defaultUser.password
       });
 
     expect(res.status).toBe(409);
@@ -104,7 +105,7 @@ describe('POST /api/auth/register', () => {
       .send({
         username: 'newuser',
         email: 'not-an-email',
-        password: 'SecurePass1!'
+        password: TEST_CREDENTIALS.defaultUser.password
       });
 
     expect(res.status).toBe(400);
@@ -117,7 +118,7 @@ describe('POST /api/auth/register', () => {
       .send({
         username: 'newuser2',
         email: 'new2@example.com',
-        password: 'abc'
+        password: TEST_CREDENTIALS.weakPassword
       });
 
     expect(res.status).toBe(400);
@@ -130,7 +131,7 @@ describe('POST /api/auth/register', () => {
       .send({
         username: 'ab',
         email: 'short@example.com',
-        password: 'SecurePass1!'
+        password: TEST_CREDENTIALS.defaultUser.password
       });
 
     expect(res.status).toBe(400);
@@ -147,7 +148,7 @@ describe('POST /api/auth/login', () => {
       .post('/api/auth/login')
       .send({
         email: 'test@example.com',
-        password: 'SecurePass1!'
+        password: TEST_CREDENTIALS.defaultUser.password
       });
 
     expect(res.status).toBe(200);
@@ -161,7 +162,7 @@ describe('POST /api/auth/login', () => {
       .post('/api/auth/login')
       .send({
         email: 'test@example.com',
-        password: 'WrongPassword1!'
+        password: TEST_CREDENTIALS.wrongPassword
       });
 
     expect(res.status).toBe(401);
@@ -173,7 +174,7 @@ describe('POST /api/auth/login', () => {
       .post('/api/auth/login')
       .send({
         email: 'ghost@example.com',
-        password: 'DoesntMatter1!'
+        password: TEST_CREDENTIALS.defaultUser.password
       });
 
     expect(res.status).toBe(401);
@@ -198,7 +199,7 @@ describe('GET /api/auth/me', () => {
   beforeAll(async () => {
     const res = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'test@example.com', password: 'SecurePass1!' });
+      .send({ email: 'test@example.com', password: TEST_CREDENTIALS.defaultUser.password });
     token = res.body.token;
   });
 

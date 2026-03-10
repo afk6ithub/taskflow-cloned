@@ -53,7 +53,7 @@ router.post('/register', async (req, res) => {
       token
     });
   } catch (err) {
-    if (err.message && err.message.includes('UNIQUE constraint failed')) {
+    if (err.message?.includes('UNIQUE constraint failed')) {
       return res.status(409).json({ error: 'Username or email already taken' });
     }
     console.error('Registration error:', err);

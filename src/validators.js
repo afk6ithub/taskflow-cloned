@@ -46,14 +46,21 @@ function validatePassword(password) {
   let score = 0;
   if (/[a-z]/.test(password)) score++;
   if (/[A-Z]/.test(password)) score++;
-  if (/[0-9]/.test(password)) score++;
+  if (/\d/.test(password)) score++;
   if (/[^a-zA-Z0-9]/.test(password)) score++;
 
   if (score < 2) {
     return { valid: false, error: 'Password must contain at least 2 of: lowercase, uppercase, number, special character' };
   }
 
-  const strength = score <= 2 ? 'weak' : score === 3 ? 'medium' : 'strong';
+  let strength;
+  if (score <= 2) {
+    strength = 'weak';
+  } else if (score === 3) {
+    strength = 'medium';
+  } else {
+    strength = 'strong';
+  }
   return { valid: true, strength };
 }
 
@@ -73,7 +80,7 @@ function validateUsername(username) {
   if (trimmed.length > 30) {
     return { valid: false, error: 'Username is too long (max 30 characters)' };
   }
-  if (!/^[a-zA-Z0-9_]+$/.test(trimmed)) {
+  if (!/^\w+$/.test(trimmed)) {
     return { valid: false, error: 'Username can only contain letters, numbers, and underscores' };
   }
   return { valid: true };
@@ -113,7 +120,7 @@ function validateTask(task) {
   // Due date
   if (task.due_date) {
     const date = new Date(task.due_date);
-    if (isNaN(date.getTime())) {
+    if (Number.isNaN(date.getTime())) {
       errors.push('Invalid due date format');
     }
   }
@@ -133,7 +140,7 @@ function validateTask(task) {
  */
 function sanitizeString(str) {
   if (typeof str !== 'string') return '';
-  return str.trim().replace(/[<>]/g, '');
+  return str.trim().replaceAll(/[<>]/g, '');
 }
 
 module.exports = {

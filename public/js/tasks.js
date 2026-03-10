@@ -1,4 +1,4 @@
-const API_URL = window.location.origin + '/api';
+const API_URL = globalThis.location.origin + '/api';
 let searchTimeout;
 
 // ============================================
@@ -26,7 +26,7 @@ function authHeaders() {
 function handleLogout() {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
-  window.location.href = '/';
+  globalThis.location.href = '/';
 }
 
 // ============================================
@@ -35,7 +35,7 @@ function handleLogout() {
 (function init() {
   const token = getToken();
   if (!token) {
-    window.location.href = '/';
+    globalThis.location.href = '/';
     return;
   }
 
@@ -74,6 +74,7 @@ async function loadTasks() {
     const data = await res.json();
     renderTasks(data.tasks || []);
   } catch (err) {
+    console.error('Load tasks error:', err);
     showToast('Failed to load tasks', 'error');
   }
 }
@@ -93,7 +94,7 @@ async function loadStats() {
     document.getElementById('statProgress').textContent = stats['in-progress'] || 0;
     document.getElementById('statDone').textContent = stats.done || 0;
   } catch (err) {
-    // Silently fail for stats
+    console.error('Load stats error:', err);
   }
 }
 
@@ -113,7 +114,6 @@ function renderTasks(tasks) {
 
   empty.style.display = 'none';
   list.innerHTML = tasks.map(task => {
-    const statusClass = task.status === 'in-progress' ? 'in-progress' : task.status;
     const badgeClass = task.status === 'in-progress' ? 'badge-in-progress' : `badge-${task.status}`;
     const dueStr = task.due_date ? `📅 ${new Date(task.due_date).toLocaleDateString()}` : '';
 
@@ -210,6 +210,7 @@ async function handleTaskSubmit(e) {
     loadTasks();
     loadStats();
   } catch (err) {
+    console.error('Task submit error:', err);
     showToast('Network error', 'error');
   }
 }
@@ -226,6 +227,7 @@ async function editTask(id) {
     const task = data.tasks.find(t => t.id === id);
     if (task) openModal(task);
   } catch (err) {
+    console.error('Edit task error:', err);
     showToast('Failed to load task', 'error');
   }
 }
@@ -251,6 +253,7 @@ async function deleteTask(id) {
     loadTasks();
     loadStats();
   } catch (err) {
+    console.error('Delete task error:', err);
     showToast('Network error', 'error');
   }
 }

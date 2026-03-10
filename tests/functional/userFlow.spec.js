@@ -11,13 +11,14 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const TEST_CREDENTIALS = require('../test-credentials');
 
 // Generate unique user for each test run to avoid conflicts
 const timestamp = Date.now();
 const TEST_USER = {
   username: `e2euser_${timestamp}`,
   email: `e2e_${timestamp}@example.com`,
-  password: 'E2eTestPass1!'
+  password: TEST_CREDENTIALS.e2eUser.password
 };
 
 /**
@@ -70,7 +71,7 @@ test.describe('User Registration', () => {
     const regUser = {
       username: `regtest_${Date.now()}`,
       email: `reg_${Date.now()}@example.com`,
-      password: 'RegTestPass1!'
+      password: TEST_CREDENTIALS.registrationUser.password
     };
 
     // 1. Navigate to the login page
@@ -243,7 +244,7 @@ test.describe('Task Management', () => {
     // Verify stats bar is visible and has numbers
     await expect(page.locator('#statTotal')).toBeVisible({ timeout: 5000 });
     const totalText = await page.locator('#statTotal').textContent();
-    expect(parseInt(totalText)).toBeGreaterThanOrEqual(0);
+    expect(Number.parseInt(totalText)).toBeGreaterThanOrEqual(0);
   });
 });
 

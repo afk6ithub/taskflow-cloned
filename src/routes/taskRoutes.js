@@ -74,8 +74,8 @@ router.post('/', (req, res) => {
  */
 router.put('/:id', (req, res) => {
   try {
-    const taskId = parseInt(req.params.id);
-    if (isNaN(taskId)) {
+    const taskId = Number.parseInt(req.params.id);
+    if (Number.isNaN(taskId)) {
       return res.status(400).json({ error: 'Invalid task ID' });
     }
 
@@ -88,8 +88,7 @@ router.put('/:id', (req, res) => {
       const validation = validateTask(taskData);
       // Filter out errors for fields not being updated
       const relevantErrors = validation.errors.filter(err => {
-        if (req.body.title === undefined && err.includes('title')) return false;
-        return true;
+        return !(req.body.title === undefined && err.includes('title'));
       });
       if (relevantErrors.length > 0) {
         return res.status(400).json({ errors: relevantErrors });
@@ -116,8 +115,8 @@ router.put('/:id', (req, res) => {
  */
 router.delete('/:id', (req, res) => {
   try {
-    const taskId = parseInt(req.params.id);
-    if (isNaN(taskId)) {
+    const taskId = Number.parseInt(req.params.id);
+    if (Number.isNaN(taskId)) {
       return res.status(400).json({ error: 'Invalid task ID' });
     }
 

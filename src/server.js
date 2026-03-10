@@ -1,6 +1,6 @@
 const createApp = require('./app');
-const path = require('path');
-const fs = require('fs');
+const path = require('node:path');
+const fs = require('node:fs');
 
 const PORT = process.env.PORT || 3000;
 
@@ -14,19 +14,19 @@ const app = createApp();
 
 app.listen(PORT, () => {
   console.log(`
-  ╔═══════════════════════════════════════════════╗
-  ║                                               ║
-  ║   🚀 TaskFlow Server is running!              ║
-  ║                                               ║
-  ║   Local:  http://localhost:${PORT}               ║
-  ║                                               ║
+  ╔════════════════════════════════════════════════╗
+  ║                                                ║
+  ║   TaskFlow Server is running!                  ║
+  ║                                                ║
+  ║   Local:  http://localhost:${String(PORT).padEnd(4)}                ║
+  ║                                                ║
   ║   Test Commands:                               ║
   ║   npm run test:unit         (Unit tests)       ║
   ║   npm run test:integration  (Integration)      ║
   ║   npm run test:functional   (E2E / Playwright) ║
   ║   npm test                  (All Jest tests)   ║
-  ║                                               ║
-  ╚═══════════════════════════════════════════════╝
+  ║                                                ║
+  ╚════════════════════════════════════════════════╝
   `);
 });
 

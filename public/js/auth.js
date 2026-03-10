@@ -1,4 +1,4 @@
-const API_URL = window.location.origin + '/api';
+const API_URL = globalThis.location.origin + '/api';
 
 // ============================================
 // Tab Switching
@@ -49,7 +49,7 @@ if (regPassword) {
     let score = 0;
     if (/[a-z]/.test(val)) score++;
     if (/[A-Z]/.test(val)) score++;
-    if (/[0-9]/.test(val)) score++;
+    if (/\d/.test(val)) score++;
     if (/[^a-zA-Z0-9]/.test(val)) score++;
 
     strength.className = 'password-strength';
@@ -92,9 +92,10 @@ async function handleLogin(e) {
     showMessage('Login successful! Redirecting...', 'success');
 
     setTimeout(() => {
-      window.location.href = '/dashboard.html';
+      globalThis.location.href = '/dashboard.html';
     }, 500);
   } catch (err) {
+    console.error('Login error:', err);
     showMessage('Network error. Please try again.', 'error');
     btn.disabled = false;
   }
@@ -132,9 +133,10 @@ async function handleRegister(e) {
     showMessage('Account created! Redirecting...', 'success');
 
     setTimeout(() => {
-      window.location.href = '/dashboard.html';
+      globalThis.location.href = '/dashboard.html';
     }, 500);
   } catch (err) {
+    console.error('Registration error:', err);
     showMessage('Network error. Please try again.', 'error');
     btn.disabled = false;
   }
@@ -145,8 +147,8 @@ async function handleRegister(e) {
 // ============================================
 (function checkAuth() {
   const token = localStorage.getItem('token');
-  if (token && window.location.pathname !== '/dashboard.html') {
-    window.location.href = '/dashboard.html';
+  if (token && globalThis.location.pathname !== '/dashboard.html') {
+    globalThis.location.href = '/dashboard.html';
   }
 })();
 

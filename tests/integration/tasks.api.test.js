@@ -12,6 +12,7 @@
 const request = require('supertest');
 const Database = require('better-sqlite3');
 const { resetDb } = require('../../src/db');
+const TEST_CREDENTIALS = require('../test-credentials');
 
 let app;
 let db;
@@ -63,12 +64,12 @@ beforeAll(async () => {
     .send({
       username: 'taskuser',
       email: 'taskuser@example.com',
-      password: 'TaskPass1!'
+      password: TEST_CREDENTIALS.taskUser.password
     });
 
   const loginRes = await request(app)
     .post('/api/auth/login')
-    .send({ email: 'taskuser@example.com', password: 'TaskPass1!' });
+    .send({ email: 'taskuser@example.com', password: TEST_CREDENTIALS.taskUser.password });
 
   authToken = loginRes.body.token;
 });

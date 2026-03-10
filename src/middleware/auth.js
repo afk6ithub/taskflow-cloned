@@ -10,7 +10,7 @@ const JWT_EXPIRES_IN = '24h';
 function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  if (!authHeader?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Access denied. No token provided.' });
   }
 
@@ -21,6 +21,7 @@ function authenticate(req, res, next) {
     req.user = { id: decoded.id, username: decoded.username, email: decoded.email };
     next();
   } catch (err) {
+    console.error('Token verification failed:', err.message);
     return res.status(401).json({ error: 'Invalid or expired token.' });
   }
 }

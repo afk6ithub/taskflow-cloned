@@ -68,18 +68,10 @@ spec:
             }
         }
 
-        stage('Unit Tests') {
+        stage('Unit & Integration Tests') {
             steps {
                 container('node') {
-                    sh 'npx jest tests/unit --forceExit --detectOpenHandles --coverage'
-                }
-            }
-        }
-
-        stage('Integration Tests') {
-            steps {
-                container('node') {
-                    sh 'npm run test:integration -- --forceExit --detectOpenHandles'
+                    sh 'npx jest --forceExit --detectOpenHandles --coverage'
                 }
             }
         }

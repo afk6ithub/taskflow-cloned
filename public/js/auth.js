@@ -62,6 +62,39 @@ if (regPassword) {
 }
 
 // ============================================
+// Shared Auth Submit Helper
+// ============================================
+async function submitAuthForm(url, body, btn, successMsg, failMsg) {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      showMessage(data.error || failMsg, 'error');
+      btn.disabled = false;
+      return;
+    }
+
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+    showMessage(successMsg, 'success');
+
+    setTimeout(() => {
+      globalThis.location.href = '/dashboard.html';
+    }, 500);
+  } catch (err) {
+    console.error(`${failMsg}:`, err);
+    showMessage('Network error. Please try again.', 'error');
+    btn.disabled = false;
+  }
+}
+
+// ============================================
 // Login Handler
 // ============================================
 async function handleLogin(e) {
@@ -72,33 +105,13 @@ async function handleLogin(e) {
   const email = document.getElementById('loginEmail').value;
   const password = document.getElementById('loginPassword').value;
 
-  try {
-    const res = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      showMessage(data.error || 'Login failed', 'error');
-      btn.disabled = false;
-      return;
-    }
-
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data.user));
-    showMessage('Login successful! Redirecting...', 'success');
-
-    setTimeout(() => {
-      globalThis.location.href = '/dashboard.html';
-    }, 500);
-  } catch (err) {
-    console.error('Login error:', err);
-    showMessage('Network error. Please try again.', 'error');
-    btn.disabled = false;
-  }
+  await submitAuthForm(
+    `${API_URL}/auth/login`,
+    { email, password },
+    btn,
+    'Login successful! Redirecting...',
+    'Login failed'
+  );
 }
 
 // ============================================
@@ -113,33 +126,13 @@ async function handleRegister(e) {
   const email = document.getElementById('regEmail').value;
   const password = document.getElementById('regPassword').value;
 
-  try {
-    const res = await fetch(`${API_URL}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, email, password })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      showMessage(data.error || 'Registration failed', 'error');
-      btn.disabled = false;
-      return;
-    }
-
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data.user));
-    showMessage('Account created! Redirecting...', 'success');
-
-    setTimeout(() => {
-      globalThis.location.href = '/dashboard.html';
-    }, 500);
-  } catch (err) {
-    console.error('Registration error:', err);
-    showMessage('Network error. Please try again.', 'error');
-    btn.disabled = false;
-  }
+  await submitAuthForm(
+    `${API_URL}/auth/register`,
+    { username, email, password },
+    btn,
+    'Account created! Redirecting...',
+    'Registration failed'
+  );
 }
 
 // ============================================

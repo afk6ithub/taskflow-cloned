@@ -12,8 +12,8 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "1Gi"
-        cpu: "500m"
+        memory: "8Gi" # Updating Memory for SonarCube 
+        cpu: "1"
   - name: playwright
     # Updated from v1.40.0 to v1.58.2
     image: mcr.microsoft.com/playwright:v1.58.2-jammy
@@ -21,8 +21,8 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "2Gi"   # Browsers need more RAM
-        cpu: "2"
+        memory: "4Gi"   # Browsers need more RAM
+        cpu: "1"
 """
         }
     }

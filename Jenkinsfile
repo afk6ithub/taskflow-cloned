@@ -12,16 +12,15 @@ spec:
     tty: true
     resources:
       limits:
-        memory: "8Gi" # Updating Memory for SonarCube 
+        memory: "8Gi" ##Updating Memory for SonarCube 
         cpu: "1"
   - name: playwright
-    # Updated from v1.40.0 to v1.58.2
-    image: mcr.microsoft.com/playwright:v1.58.2-jammy
+    image: mcr.microsoft.com/playwright:v1.58.2-jammy  ##Updated from v1.40.0 to v1.58.2
     command: ["cat"]
     tty: true
     resources:
       limits:
-        memory: "4Gi"   # Browsers need more RAM
+        memory: "4Gi" ##Browsers need more RAM
         cpu: "1"
 """
         }

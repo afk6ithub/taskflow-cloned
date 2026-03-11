@@ -106,7 +106,7 @@ spec:
             steps {
                 container('oc') {
                     withCredentials([usernamePassword(
-                        credentialsId: 'openshift-credentials',
+                        credentialsId: 'openshift-token',
                         usernameVariable: 'OCP_USER',
                         passwordVariable: 'OCP_PASS'
                     )]) {

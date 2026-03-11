@@ -33,6 +33,12 @@ spec:
               value: "3000"
             - name: NODE_ENV
               value: "production"
+          envFrom:
+            - secretRef:
+                name: taskflow-secrets
+          volumeMounts:
+            - name: taskflow-data
+              mountPath: /app/data
           readinessProbe:
             httpGet:
               path: /
@@ -52,6 +58,10 @@ spec:
             limits:
               memory: "256Mi"
               cpu: "500m"
+      volumes:
+        - name: taskflow-data
+          persistentVolumeClaim:
+            claimName: taskflow-data-pvc
 ---
 apiVersion: v1
 kind: Service

@@ -35,6 +35,12 @@ spec:
               value: "production"
             - name: DEPLOYMENT_SLOT
               value: "blue"
+          envFrom:
+            - secretRef:
+                name: taskflow-secrets
+          volumeMounts:
+            - name: taskflow-data
+              mountPath: /app/data
           readinessProbe:
             httpGet:
               path: /
@@ -54,6 +60,10 @@ spec:
             limits:
               memory: "256Mi"
               cpu: "500m"
+      volumes:
+        - name: taskflow-data
+          persistentVolumeClaim:
+            claimName: taskflow-data-pvc
 
 ---
 # --- GREEN Deployment ---
@@ -88,6 +98,12 @@ spec:
               value: "production"
             - name: DEPLOYMENT_SLOT
               value: "green"
+          envFrom:
+            - secretRef:
+                name: taskflow-secrets
+          volumeMounts:
+            - name: taskflow-data
+              mountPath: /app/data
           readinessProbe:
             httpGet:
               path: /
@@ -107,6 +123,10 @@ spec:
             limits:
               memory: "256Mi"
               cpu: "500m"
+      volumes:
+        - name: taskflow-data
+          persistentVolumeClaim:
+            claimName: taskflow-data-pvc
 
 ---
 # --- Service (points to active slot via selector) ---

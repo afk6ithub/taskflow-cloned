@@ -144,6 +144,10 @@ spec:
                     echo " maxSurge=1, maxUnavailable=0 (zero downtime)"
                     echo "============================================"
 
+                    # Ensure PVC and Secrets are present
+                    oc apply -f k8s/taskflow-secrets.yaml
+                    oc apply -f k8s/taskflow-pvc.yaml
+
                     # Apply the base deployment with RollingUpdate strategy
                     sed 's|image: quay.cognitoz.com/do400/taskflow:latest|image: ${FULL_IMAGE}|g' k8s/base-deployment.yaml | oc apply -f -
 
@@ -184,6 +188,10 @@ spec:
                         OLD_SLOT="green"
                     fi
                     echo "Deploying to NEW slot: \$NEW_SLOT"
+
+                    # Ensure PVC and Secrets are present
+                    oc apply -f k8s/taskflow-secrets.yaml
+                    oc apply -f k8s/taskflow-pvc.yaml
 
                     # Apply blue/green manifests (creates both deployments + service + route)
                     sed 's|image: quay.cognitoz.com/do400/taskflow:latest|image: ${FULL_IMAGE}|g' k8s/blue-green-deployment.yaml | oc apply -f -
@@ -229,6 +237,10 @@ spec:
                     echo " Strategy: Terminate all pods, then create new"
                     echo " (brief downtime expected)"
                     echo "============================================"
+
+                    # Ensure PVC and Secrets are present
+                    oc apply -f k8s/taskflow-secrets.yaml
+                    oc apply -f k8s/taskflow-pvc.yaml
 
                     # Apply the recreate deployment
                     sed 's|image: quay.cognitoz.com/do400/taskflow:latest|image: ${FULL_IMAGE}|g' k8s/recreate-deployment.yaml | oc apply -f -

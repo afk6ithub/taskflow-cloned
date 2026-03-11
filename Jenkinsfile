@@ -50,11 +50,7 @@ spec:
             defaultValue: true,
             description: 'Run Playwright functional tests'
         )
-        booleanParam(
-            name: 'RUN_MATRIX_COMPAT',
-            defaultValue: true,
-            description: 'Run Node.js compatibility matrix tests'
-        )
+
         string(
             name: 'DEPLOY_TAG',
             defaultValue: '',
@@ -78,7 +74,7 @@ spec:
                 echo "  ENVIRONMENT       = ${params.ENVIRONMENT}"
                 echo "  RUN_SONAR         = ${params.RUN_SONAR}"
                 echo "  RUN_FUNCTIONAL    = ${params.RUN_FUNCTIONAL_TESTS}"
-                echo "  RUN_MATRIX_COMPAT = ${params.RUN_MATRIX_COMPAT}"
+
                 echo "  DEPLOY_TAG        = ${params.DEPLOY_TAG}"
                 echo "  BUILD_TAG_LABEL   = ${env.BUILD_TAG_LABEL}"
             }

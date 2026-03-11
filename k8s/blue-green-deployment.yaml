@@ -23,6 +23,8 @@ spec:
         app: taskflow
         slot: blue
     spec:
+      imagePullSecrets:
+        - name: quay-pull-secret
       containers:
         - name: taskflow
           image: quay.cognitoz.com/do400/taskflow:latest
@@ -76,6 +78,8 @@ spec:
         app: taskflow
         slot: green
     spec:
+      imagePullSecrets:
+        - name: quay-pull-secret
       containers:
         - name: taskflow
           image: quay.cognitoz.com/do400/taskflow:latest

@@ -28,7 +28,7 @@ spec:
 
     environment {
         HOME = '/tmp'
-        npm_config_cache = '/tmp/.npm'
+        npm_config_cache = '/tmp/.npm' # set env for npm cache
         CI = 'true'
     }
 

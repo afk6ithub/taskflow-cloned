@@ -247,25 +247,24 @@ spec:
         // ====================================================================
         stage('Trigger CD Pipeline') {
             when {
-                allOf {
-                    expression { return params.ENVIRONMENT != 'dev' }
-                    expression {
-                        // Check if the build was triggered manually by a user
-                        def causes = currentBuild.getBuildCauses()
-                        for (cause in causes) {
-                            if (cause._class == 'hudson.model.Cause$UserIdCause') {
-                                return true
-                            }
+                // Check if the build was triggered manually by a user.
+                // We no longer restrict by ENVIRONMENT, allowing manual deploys to dev/staging/prod.
+                expression {
+                    def causes = currentBuild.getBuildCauses()
+                    for (cause in causes) {
+                        if (cause._class == 'hudson.model.Cause$UserIdCause') {
+                            return true
                         }
-                        return false
                     }
+                    return false
                 }
             }
             steps {
                 echo "Triggering CD pipeline for ${params.ENVIRONMENT} with image tag ${env.BUILD_TAG_LABEL}..."
                 build job: 'taskflow-cd', parameters: [
                     string(name: 'IMAGE_TAG', value: env.BUILD_TAG_LABEL),
-                    string(name: 'ENVIRONMENT', value: params.ENVIRONMENT)
+                    string(name: 'ENVIRONMENT', value: params.ENVIRONMENT),
+                    string(name: 'DEPLOY_STRATEGY', value: 'rolling')
                 ], wait: false
             }
         }

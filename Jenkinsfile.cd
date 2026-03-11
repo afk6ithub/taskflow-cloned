@@ -47,7 +47,7 @@ spec:
         )
         choice(
             name: 'ENVIRONMENT',
-            choices: ['dev', 'production'],
+            choices: ['dev', 'staging', 'production'],
             description: 'Target environment (maps to OpenShift project)'
         )
         string(
@@ -62,10 +62,11 @@ spec:
         IMAGE_NAME     = 'do400/taskflow'
         TAG            = "${params.IMAGE_TAG ?: BUILD_NUMBER}"
         FULL_IMAGE     = "${REGISTRY}/${IMAGE_NAME}:${TAG}"
-        OCP_API        = 'https://api.ocp4.cognitoz.org:6443'
-        PROJECT_DEV    = 'taskflow-dev'
-        PROJECT_PROD   = 'taskflow-prod'
-        TARGET_PROJECT = "${params.ENVIRONMENT == 'production' ? PROJECT_PROD : PROJECT_DEV}"
+        OCP_API         = 'https://api.ocp4.cognitoz.org:6443'
+        PROJECT_DEV     = 'taskflow-dev'
+        PROJECT_STAGING = 'taskflow-staging'
+        PROJECT_PROD    = 'taskflow-prod'
+        TARGET_PROJECT  = "${params.ENVIRONMENT == 'production' ? PROJECT_PROD : (params.ENVIRONMENT == 'staging' ? PROJECT_STAGING : PROJECT_DEV)}"
     }
 
     stages {

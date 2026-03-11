@@ -15,8 +15,11 @@ spec:
     image: quay.io/buildah/stable:latest
     command: ["cat"]
     tty: true
-    securityContext:
-      privileged: true
+    env:
+    - name: BUILDAH_ISOLATION
+      value: chroot
+    - name: STORAGE_DRIVER
+      value: vfs
     resources:
       limits:
         memory: "4Gi"
@@ -81,17 +84,17 @@ spec:
                     )]) {
                         sh """
                         echo "Building image: ${FULL_IMAGE}"
-                        buildah bud --layers -t ${FULL_IMAGE} .
+                        buildah --storage-driver vfs bud --isolation chroot --layers -t ${FULL_IMAGE} .
 
                         echo "Logging in to ${REGISTRY}..."
-                        buildah login -u \$QUAY_USER -p \$QUAY_PASS ${REGISTRY}
+                        buildah --storage-driver vfs login -u \$QUAY_USER -p \$QUAY_PASS ${REGISTRY}
 
                         echo "Pushing image..."
-                        buildah push ${FULL_IMAGE}
+                        buildah --storage-driver vfs push ${FULL_IMAGE}
 
                         echo "Also tagging as latest..."
-                        buildah tag ${FULL_IMAGE} ${REGISTRY}/${IMAGE_NAME}:latest
-                        buildah push ${REGISTRY}/${IMAGE_NAME}:latest
+                        buildah --storage-driver vfs tag ${FULL_IMAGE} ${REGISTRY}/${IMAGE_NAME}:latest
+                        buildah --storage-driver vfs push ${REGISTRY}/${IMAGE_NAME}:latest
                         """
                     }
                 }

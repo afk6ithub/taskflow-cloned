@@ -105,9 +105,13 @@ spec:
         stage('OpenShift Login') {
             steps {
                 container('oc') {
-                    withCredentials([string(credentialsId: 'openshift-token', variable: 'OCP_TOKEN')]) {
+                    withCredentials([usernamePassword(
+                        credentialsId: 'openshift-credentials',
+                        usernameVariable: 'OCP_USER',
+                        passwordVariable: 'OCP_PASS'
+                    )]) {
                         sh """
-                        oc login ${OCP_API} --token=\$OCP_TOKEN --insecure-skip-tls-verify=true
+                        oc login ${OCP_API} -u \$OCP_USER -p \$OCP_PASS --insecure-skip-tls-verify=true
                         oc project ${TARGET_PROJECT}
                         echo "Logged into OpenShift project: ${TARGET_PROJECT}"
                         oc whoami

@@ -97,11 +97,12 @@ spec:
 
         // ====================================================================
         // CHECKPOINT - Mark a milestone after successful build
+        // milestone() cancels older builds that haven't reached this point yet
         // ====================================================================
         stage('Checkpoint: Build Complete') {
             steps {
-                checkpoint 'Build Verified'
-                echo "Checkpoint saved — pipeline can restart from here on failure"
+                milestone 1
+                echo "Milestone 1 reached — Build Verified, older pending builds cancelled"
             }
         }
 
@@ -165,8 +166,8 @@ spec:
         // ====================================================================
         stage('Checkpoint: Quality Verified') {
             steps {
-                checkpoint 'Quality Verified'
-                echo "Checkpoint saved — all quality checks passed"
+                milestone 2
+                echo "Milestone 2 reached — Quality Verified, all checks passed"
             }
         }
 
@@ -320,12 +321,12 @@ spec:
         }
 
         // ====================================================================
-        // CHECKPOINT - Final checkpoint after all stages pass
+        // CHECKPOINT - Final milestone after all stages pass
         // ====================================================================
         stage('Checkpoint: Pipeline Complete') {
             steps {
-                checkpoint 'Pipeline Complete'
-                echo "Final checkpoint saved — full pipeline passed for ${params.ENVIRONMENT} with tag ${env.BUILD_TAG_LABEL}"
+                milestone 3
+                echo "Milestone 3 reached — Pipeline Complete for ${params.ENVIRONMENT} with tag ${env.BUILD_TAG_LABEL}"
             }
         }
 

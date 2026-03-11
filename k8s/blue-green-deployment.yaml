@@ -1,0 +1,145 @@
+# =============================================================================
+# Blue/Green Deployment Strategy
+# Two identical deployments with a Service that switches between them
+# =============================================================================
+
+# --- BLUE Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskflow-blue
+  labels:
+    app: taskflow
+    slot: blue
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskflow
+      slot: blue
+  template:
+    metadata:
+      labels:
+        app: taskflow
+        slot: blue
+    spec:
+      containers:
+        - name: taskflow
+          image: quay.cognitoz.com/do400/taskflow:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: NODE_ENV
+              value: "production"
+            - name: DEPLOYMENT_SLOT
+              value: "blue"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+
+---
+# --- GREEN Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskflow-green
+  labels:
+    app: taskflow
+    slot: green
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskflow
+      slot: green
+  template:
+    metadata:
+      labels:
+        app: taskflow
+        slot: green
+    spec:
+      containers:
+        - name: taskflow
+          image: quay.cognitoz.com/do400/taskflow:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: NODE_ENV
+              value: "production"
+            - name: DEPLOYMENT_SLOT
+              value: "green"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+
+---
+# --- Service (points to active slot via selector) ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskflow
+  labels:
+    app: taskflow
+spec:
+  selector:
+    app: taskflow
+    slot: blue
+  ports:
+    - port: 8080
+      targetPort: 3000
+      protocol: TCP
+
+---
+# --- Route ---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: taskflow
+  labels:
+    app: taskflow
+spec:
+  to:
+    kind: Service
+    name: taskflow
+    weight: 100
+  port:
+    targetPort: 3000
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

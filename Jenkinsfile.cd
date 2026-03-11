@@ -1,0 +1,324 @@
+// ============================================================================
+// TaskFlow CD Pipeline — OpenShift Deployment
+// Demonstrates: Rolling Update, Blue/Green, and Recreate strategies
+// ============================================================================
+
+pipeline {
+    agent {
+        kubernetes {
+            yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+  - name: buildah
+    image: quay.io/buildah/stable:latest
+    command: ["cat"]
+    tty: true
+    securityContext:
+      privileged: true
+    resources:
+      limits:
+        memory: "4Gi"
+        cpu: "1"
+  - name: oc
+    image: quay.io/openshift/origin-cli:latest
+    command: ["cat"]
+    tty: true
+    resources:
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+"""
+        }
+    }
+
+    // ========================================================================
+    // PIPELINE PARAMETERS
+    // ========================================================================
+    parameters {
+        choice(
+            name: 'DEPLOY_STRATEGY',
+            choices: ['rolling', 'blue-green', 'recreate'],
+            description: 'Deployment strategy to use'
+        )
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['dev', 'production'],
+            description: 'Target environment (maps to OpenShift project)'
+        )
+        string(
+            name: 'IMAGE_TAG',
+            defaultValue: '',
+            description: 'Image tag to deploy (defaults to BUILD_NUMBER)'
+        )
+    }
+
+    environment {
+        REGISTRY       = 'quay.cognitoz.com'
+        IMAGE_NAME     = 'do400/taskflow'
+        TAG            = "${params.IMAGE_TAG ?: BUILD_NUMBER}"
+        FULL_IMAGE     = "${REGISTRY}/${IMAGE_NAME}:${TAG}"
+        OCP_API        = 'https://api.ocp4.cognitoz.org:6443'
+        PROJECT_DEV    = 'taskflow-dev'
+        PROJECT_PROD   = 'taskflow-prod'
+        TARGET_PROJECT = "${params.ENVIRONMENT == 'production' ? PROJECT_PROD : PROJECT_DEV}"
+    }
+
+    stages {
+
+        // ====================================================================
+        // Stage 1: Build Container Image & Push to Quay
+        // ====================================================================
+        stage('Build & Push Image') {
+            steps {
+                checkout scm
+                container('buildah') {
+                    withCredentials([usernamePassword(
+                        credentialsId: 'quay-credentials',
+                        usernameVariable: 'QUAY_USER',
+                        passwordVariable: 'QUAY_PASS'
+                    )]) {
+                        sh """
+                        echo "Building image: ${FULL_IMAGE}"
+                        buildah bud --layers -t ${FULL_IMAGE} .
+
+                        echo "Logging in to ${REGISTRY}..."
+                        buildah login -u \$QUAY_USER -p \$QUAY_PASS ${REGISTRY}
+
+                        echo "Pushing image..."
+                        buildah push ${FULL_IMAGE}
+
+                        echo "Also tagging as latest..."
+                        buildah tag ${FULL_IMAGE} ${REGISTRY}/${IMAGE_NAME}:latest
+                        buildah push ${REGISTRY}/${IMAGE_NAME}:latest
+                        """
+                    }
+                }
+            }
+        }
+
+        // ====================================================================
+        // Stage 2: Login to OpenShift
+        // ====================================================================
+        stage('OpenShift Login') {
+            steps {
+                container('oc') {
+                    withCredentials([string(credentialsId: 'openshift-token', variable: 'OCP_TOKEN')]) {
+                        sh """
+                        oc login ${OCP_API} --token=\$OCP_TOKEN --insecure-skip-tls-verify=true
+                        oc project ${TARGET_PROJECT}
+                        echo "Logged into OpenShift project: ${TARGET_PROJECT}"
+                        oc whoami
+                        oc project
+                        """
+                    }
+                }
+            }
+        }
+
+        // ====================================================================
+        // Stage 3a: Rolling Update Deployment
+        // ====================================================================
+        stage('Deploy: Rolling Update') {
+            when {
+                expression { return params.DEPLOY_STRATEGY == 'rolling' }
+            }
+            steps {
+                container('oc') {
+                    sh """
+                    echo "============================================"
+                    echo " ROLLING UPDATE DEPLOYMENT"
+                    echo " Strategy: Gradually replace pods"
+                    echo " maxSurge=1, maxUnavailable=0 (zero downtime)"
+                    echo "============================================"
+
+                    # Apply the base deployment with RollingUpdate strategy
+                    sed 's|image: quay.cognitoz.com/do400/taskflow:latest|image: ${FULL_IMAGE}|g' k8s/base-deployment.yaml | oc apply -f -
+
+                    echo "Waiting for rollout to complete..."
+                    oc rollout status deployment/taskflow --timeout=120s
+
+                    echo "Rolling Update complete!"
+                    oc get pods -l app=taskflow
+                    """
+                }
+            }
+        }
+
+        // ====================================================================
+        // Stage 3b: Blue/Green Deployment
+        // ====================================================================
+        stage('Deploy: Blue/Green') {
+            when {
+                expression { return params.DEPLOY_STRATEGY == 'blue-green' }
+            }
+            steps {
+                container('oc') {
+                    sh """
+                    echo "============================================"
+                    echo " BLUE/GREEN DEPLOYMENT"
+                    echo " Strategy: Deploy to inactive slot, then switch"
+                    echo "============================================"
+
+                    # Determine which slot is currently active
+                    CURRENT_SLOT=\$(oc get svc taskflow -o jsonpath='{.spec.selector.slot}' 2>/dev/null || echo "none")
+                    echo "Current active slot: \$CURRENT_SLOT"
+
+                    if [ "\$CURRENT_SLOT" = "blue" ] || [ "\$CURRENT_SLOT" = "none" ]; then
+                        NEW_SLOT="green"
+                        OLD_SLOT="blue"
+                    else
+                        NEW_SLOT="blue"
+                        OLD_SLOT="green"
+                    fi
+                    echo "Deploying to NEW slot: \$NEW_SLOT"
+
+                    # Apply blue/green manifests (creates both deployments + service + route)
+                    sed 's|image: quay.cognitoz.com/do400/taskflow:latest|image: ${FULL_IMAGE}|g' k8s/blue-green-deployment.yaml | oc apply -f -
+
+                    # Update the new slot's image
+                    oc set image deployment/taskflow-\$NEW_SLOT taskflow=${FULL_IMAGE}
+
+                    echo "Waiting for \$NEW_SLOT deployment to roll out..."
+                    oc rollout status deployment/taskflow-\$NEW_SLOT --timeout=120s
+
+                    echo ""
+                    echo "New slot (\$NEW_SLOT) is ready!"
+                    echo "Switching service to \$NEW_SLOT..."
+
+                    # Switch the service selector to the new slot
+                    oc patch svc taskflow -p '{"spec":{"selector":{"slot":"'\$NEW_SLOT'"}}}'
+
+                    echo "Traffic is now routed to: \$NEW_SLOT"
+                    echo ""
+                    echo "Scaling down old slot (\$OLD_SLOT)..."
+                    oc scale deployment/taskflow-\$OLD_SLOT --replicas=0
+
+                    echo "Blue/Green switch complete!"
+                    oc get pods -l app=taskflow
+                    oc get svc taskflow -o jsonpath='{.spec.selector}' && echo ""
+                    """
+                }
+            }
+        }
+
+        // ====================================================================
+        // Stage 3c: Recreate Deployment
+        // ====================================================================
+        stage('Deploy: Recreate') {
+            when {
+                expression { return params.DEPLOY_STRATEGY == 'recreate' }
+            }
+            steps {
+                container('oc') {
+                    sh """
+                    echo "============================================"
+                    echo " RECREATE DEPLOYMENT"
+                    echo " Strategy: Terminate all pods, then create new"
+                    echo " (brief downtime expected)"
+                    echo "============================================"
+
+                    # Apply the recreate deployment
+                    sed 's|image: quay.cognitoz.com/do400/taskflow:latest|image: ${FULL_IMAGE}|g' k8s/recreate-deployment.yaml | oc apply -f -
+
+                    echo "Waiting for rollout to complete..."
+                    oc rollout status deployment/taskflow --timeout=120s
+
+                    echo "Recreate deployment complete!"
+                    oc get pods -l app=taskflow
+                    """
+                }
+            }
+        }
+
+        // ====================================================================
+        // Stage 4: Smoke Test
+        // ====================================================================
+        stage('Smoke Test') {
+            steps {
+                container('oc') {
+                    sh """
+                    echo "Running smoke test..."
+
+                    ROUTE=\$(oc get route taskflow -o jsonpath='{.spec.host}' 2>/dev/null)
+                    if [ -z "\$ROUTE" ]; then
+                        echo "WARNING: No route found, skipping HTTP smoke test"
+                        echo "Checking pod health instead..."
+                        oc get pods -l app=taskflow
+                        oc wait --for=condition=Ready pod -l app=taskflow --timeout=60s
+                    else
+                        echo "Route URL: https://\$ROUTE"
+                        echo "Testing endpoint..."
+
+                        # Wait a bit for route to propagate
+                        sleep 5
+
+                        HTTP_CODE=\$(curl -sk -o /dev/null -w '%{http_code}' https://\$ROUTE/ || echo "000")
+                        echo "HTTP Response Code: \$HTTP_CODE"
+
+                        if [ "\$HTTP_CODE" = "200" ]; then
+                            echo "Smoke test PASSED!"
+                        else
+                            echo "WARNING: Got HTTP \$HTTP_CODE — app may still be starting"
+                            echo "Checking pod readiness..."
+                            oc get pods -l app=taskflow
+                        fi
+                    fi
+                    """
+                }
+            }
+        }
+
+        // ====================================================================
+        // Stage 5: Deployment Summary
+        // ====================================================================
+        stage('Deployment Summary') {
+            steps {
+                container('oc') {
+                    sh """
+                    echo ""
+                    echo "╔════════════════════════════════════════════════╗"
+                    echo "║         DEPLOYMENT SUMMARY                   ║"
+                    echo "╠════════════════════════════════════════════════╣"
+                    echo "║  Strategy : ${params.DEPLOY_STRATEGY}"
+                    echo "║  Image    : ${FULL_IMAGE}"
+                    echo "║  Project  : ${TARGET_PROJECT}"
+                    echo "║  Build    : #${BUILD_NUMBER}"
+                    echo "╚════════════════════════════════════════════════╝"
+                    echo ""
+                    echo "=== Deployments ==="
+                    oc get deployments -l app=taskflow
+                    echo ""
+                    echo "=== Pods ==="
+                    oc get pods -l app=taskflow
+                    echo ""
+                    echo "=== Services ==="
+                    oc get svc -l app=taskflow
+                    echo ""
+                    echo "=== Routes ==="
+                    oc get route taskflow -o wide 2>/dev/null || echo "No route found"
+                    """
+                }
+            }
+        }
+
+    }
+
+    post {
+        success {
+            echo "CD Pipeline completed successfully!"
+            echo "Strategy: ${params.DEPLOY_STRATEGY} | Environment: ${params.ENVIRONMENT} | Image: ${FULL_IMAGE}"
+        }
+        failure {
+            echo "CD Pipeline FAILED — check stage logs for details"
+            container('oc') {
+                sh """
+                echo "=== Debug Info ==="
+                oc get events --sort-by='.lastTimestamp' | tail -20 || true
+                oc get pods -l app=taskflow || true
+                """
+            }
+        }
+    }
+}

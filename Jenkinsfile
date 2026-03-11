@@ -330,6 +330,22 @@ spec:
             }
         }
 
+        // ====================================================================
+        // TRIGGER CD PIPELINE - Kick off deployment to OpenShift
+        // ====================================================================
+        stage('Trigger CD Pipeline') {
+            when {
+                expression { return params.ENVIRONMENT != 'dev' }
+            }
+            steps {
+                echo "Triggering CD pipeline for ${params.ENVIRONMENT} with image tag ${env.BUILD_TAG_LABEL}..."
+                build job: 'taskflow-cd', parameters: [
+                    string(name: 'IMAGE_TAG', value: env.BUILD_TAG_LABEL),
+                    string(name: 'ENVIRONMENT', value: params.ENVIRONMENT)
+                ], wait: false
+            }
+        }
+
     }
 
     post {

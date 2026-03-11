@@ -1,5 +1,6 @@
 # ---- Build Stage ----
 FROM node:24-alpine AS builder
+RUN apk add --no-cache python3 make g++ gcc
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production

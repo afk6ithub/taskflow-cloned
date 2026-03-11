@@ -4,6 +4,9 @@ RUN apk add --no-cache python3 make g++ gcc
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production
+# Copy all source files into builder so runtime stage doesn't need context
+COPY src/ ./src/
+COPY public/ ./public/
 
 # ---- Runtime Stage ----
 FROM node:24-alpine
@@ -12,11 +15,11 @@ WORKDIR /app
 # Create non-root user
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-# Copy production dependencies and app source
+# Copy everything from builder stage (no build context access needed)
 COPY --from=builder /app/node_modules ./node_modules
-COPY src/ ./src/
-COPY public/ ./public/
-COPY package.json ./
+COPY --from=builder /app/src ./src/
+COPY --from=builder /app/public ./public/
+COPY --from=builder /app/package.json ./
 
 # Create data directory with proper permissions
 RUN mkdir -p /app/data && chown -R appuser:appgroup /app

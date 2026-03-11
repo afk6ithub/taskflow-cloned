@@ -83,17 +83,17 @@ spec:
                         mkdir -p /kaniko/.docker
                         echo '{"auths":{"${REGISTRY}":{"username":"'\$QUAY_USER'","password":"'\$QUAY_PASS'"}}}' > /kaniko/.docker/config.json
 
-                        echo "Copying source to /workspace to avoid JENKINS-48300..."
-                        mkdir -p /workspace
-                        cp -r . /workspace/
+                        echo "Copying source to /build-context..."
+                        mkdir -p /build-context
+                        cp -r . /build-context/
 
                         echo "Building and pushing image: ${FULL_IMAGE}"
                         /kaniko/executor \
-                          --context=/workspace \
-                          --dockerfile=/workspace/Dockerfile \
+                          --context=/build-context \
+                          --dockerfile=/build-context/Dockerfile \
                           --destination=${FULL_IMAGE} \
                           --destination=${REGISTRY}/${IMAGE_NAME}:latest \
-                          --cache=true \
+                          --cache=false \
                           --skip-tls-verify
                         """
                     }

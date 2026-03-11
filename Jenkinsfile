@@ -220,34 +220,7 @@ spec:
         }
 
 
-        // ====================================================================
-        // CONDITIONAL: Deploy stage only for staging/production environments
-        // ====================================================================
-        stage('Deploy') {
-            when {
-                expression { return params.ENVIRONMENT in ['staging', 'production'] }
-            }
-            steps {
-                container('node') {
-                    echo "Deploying build ${env.BUILD_TAG_LABEL} to ${params.ENVIRONMENT}..."
-                    echo "Deployment simulation complete for ${params.ENVIRONMENT}"
-                }
-            }
-        }
 
-        // ====================================================================
-        // CONDITIONAL: Production-only approval gate
-        // ====================================================================
-        stage('Production Approval') {
-            when {
-                expression { return params.ENVIRONMENT == 'production' }
-            }
-            steps {
-                input message: "Approve production release of ${env.BUILD_TAG_LABEL}?",
-                      ok: 'Deploy to Production'
-                echo "Production deployment approved!"
-            }
-        }
 
         // ====================================================================
         // CHECKPOINT - Final milestone after all stages pass

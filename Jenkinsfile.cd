@@ -11,15 +11,10 @@ apiVersion: v1
 kind: Pod
 spec:
   containers:
-  - name: buildah
-    image: quay.io/buildah/stable:latest
-    command: ["cat"]
+  - name: kaniko
+    image: gcr.io/kaniko-project/executor:debug
+    command: ["/busybox/cat"]
     tty: true
-    env:
-    - name: BUILDAH_ISOLATION
-      value: chroot
-    - name: STORAGE_DRIVER
-      value: vfs
     resources:
       limits:
         memory: "4Gi"
@@ -72,30 +67,32 @@ spec:
     stages {
 
         // ====================================================================
-        // Stage 1: Build Container Image & Push to Quay
+        // Stage 1: Build Container Image & Push to Quay (using Kaniko)
         // ====================================================================
         stage('Build & Push Image') {
             steps {
                 checkout scm
-                container('buildah') {
+                container('kaniko') {
                     withCredentials([usernamePassword(
                         credentialsId: 'quay-credentials',
                         usernameVariable: 'QUAY_USER',
                         passwordVariable: 'QUAY_PASS'
                     )]) {
                         sh """
-                        echo "Building image: ${FULL_IMAGE}"
-                        buildah --storage-driver vfs bud --isolation chroot --layers -t ${FULL_IMAGE} .
+                        echo "Setting up registry credentials..."
+                        mkdir -p /kaniko/.docker
+                        echo '{"auths":{"${REGISTRY}":{"username":"'\$QUAY_USER'","password":"'\$QUAY_PASS'"}}}' > /kaniko/.docker/config.json
 
-                        echo "Logging in to ${REGISTRY}..."
-                        buildah --storage-driver vfs login -u \$QUAY_USER -p \$QUAY_PASS ${REGISTRY}
+                        echo "Building and pushing image: ${FULL_IMAGE}"
+                        /kaniko/executor \
+                          --context=\$(pwd) \
+                          --dockerfile=\$(pwd)/Dockerfile \
+                          --destination=${FULL_IMAGE} \
+                          --destination=${REGISTRY}/${IMAGE_NAME}:latest \
+                          --cache=true \
+                          --skip-tls-verify
 
-                        echo "Pushing image..."
-                        buildah --storage-driver vfs push ${FULL_IMAGE}
-
-                        echo "Also tagging as latest..."
-                        buildah --storage-driver vfs tag ${FULL_IMAGE} ${REGISTRY}/${IMAGE_NAME}:latest
-                        buildah --storage-driver vfs push ${REGISTRY}/${IMAGE_NAME}:latest
+                        echo "Image built and pushed successfully!"
                         """
                     }
                 }

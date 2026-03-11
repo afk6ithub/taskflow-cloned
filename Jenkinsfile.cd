@@ -86,8 +86,8 @@ spec:
                           --docker-username=\$QUAY_USER \
                           --docker-password=\$QUAY_PASS \
                           --dry-run=client -o yaml | oc apply -f -
-
                         # Create BuildConfig if it doesn't exist yet
+
                         oc get bc/taskflow 2>/dev/null || \
                           oc new-build --binary --name=taskflow \
                             --strategy=docker \

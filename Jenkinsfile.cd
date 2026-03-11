@@ -136,6 +136,12 @@ spec:
                         export TRIVY_USERNAME=\\$QUAY_USER
                         export TRIVY_PASSWORD=\\$QUAY_PASS
                         
+                        echo "Generating HTML report..."
+                        mkdir -p trivy-report
+                        curl -sL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl > html.tpl
+                        trivy image --format template --template "@html.tpl" -o trivy-report/index.html --no-progress \${FULL_IMAGE}
+                        
+                        echo "Running vulnerability gate..."
                         # Fail the pipeline (exit code 1) if CRITICAL or HIGH CVEs are found
                         trivy image --exit-code 1 --severity CRITICAL,HIGH --no-progress \${FULL_IMAGE}
                         """
@@ -361,6 +367,16 @@ spec:
     }
 
     post {
+        always {
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'trivy-report',
+                reportFiles: 'index.html',
+                reportName: 'Trivy Security Report'
+            ])
+        }
         success {
             echo "CD Pipeline completed successfully!"
             echo "Strategy: ${params.DEPLOY_STRATEGY} | Environment: ${params.ENVIRONMENT} | Image: ${FULL_IMAGE}"

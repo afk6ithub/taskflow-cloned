@@ -60,7 +60,7 @@ spec:
 
     environment {
         HOME = '/tmp'
-        npm_config_cache = '/tmp/.npm'
+        npm_config_cache = '.npm-cache'
         CI = 'true'
         BUILD_TAG_LABEL = "${params.DEPLOY_TAG ?: "build-${BUILD_NUMBER}"}"
     }
@@ -84,7 +84,11 @@ spec:
             steps {
                 container('node') {
                     sh '''
-                    npm install
+                    # Skip heavy browser downloads in the base build image
+                    export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+                    
+                    # Optimized clean install for CI environments
+                    npm ci --no-audit --no-fund
                     npm rebuild better-sqlite3
                     '''
                 }
@@ -209,7 +213,8 @@ spec:
                     steps {
                         container('playwright') {
                             sh '''
-                            npm install
+                            # Optimized clean install, skipping audits
+                            npm ci --no-audit --no-fund
                             npx playwright test
                             '''
                         }

@@ -100,24 +100,18 @@ spec:
         }
 
         // ====================================================================
-        // Stage 2: Login to OpenShift
+        // Stage 2: Switch to Target OpenShift Project
+        // Jenkins runs on this cluster, so the pod SA is already authenticated
         // ====================================================================
-        stage('OpenShift Login') {
+        stage('Select OpenShift Project') {
             steps {
                 container('oc') {
-                    withCredentials([usernamePassword(
-                        credentialsId: 'openshift-token',
-                        usernameVariable: 'OCP_USER',
-                        passwordVariable: 'OCP_PASS'
-                    )]) {
-                        sh """
-                        oc login ${OCP_API} -u \$OCP_USER -p \$OCP_PASS --insecure-skip-tls-verify=true
-                        oc project ${TARGET_PROJECT}
-                        echo "Logged into OpenShift project: ${TARGET_PROJECT}"
-                        oc whoami
-                        oc project
-                        """
-                    }
+                    sh """
+                    echo "Using pod service account (no login needed)..."
+                    oc whoami
+                    oc project ${TARGET_PROJECT}
+                    echo "Active project: ${TARGET_PROJECT}"
+                    """
                 }
             }
         }

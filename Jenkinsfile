@@ -84,12 +84,14 @@ spec:
             steps {
                 container('node') {
                     sh '''
+                    # Install native build tools (make, gcc, g++) required to compile better-sqlite3 from C++ source
+                    apt-get update && apt-get install -y make gcc g++ python3
+                    
                     # Skip heavy browser downloads in the base build image
                     export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
                     
                     # Optimized clean install for CI environments
                     npm ci --no-audit --no-fund
-                    npm rebuild better-sqlite3
                     '''
                 }
             }
@@ -213,6 +215,9 @@ spec:
                     steps {
                         container('playwright') {
                             sh '''
+                            # Install native build tools for compiling better-sqlite3 from C++ source
+                            apt-get update && apt-get install -y make gcc g++ python3
+                            
                             # Optimized clean install, skipping audits
                             npm ci --no-audit --no-fund
                             npx playwright test

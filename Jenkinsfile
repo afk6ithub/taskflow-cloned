@@ -264,7 +264,19 @@ spec:
         // ====================================================================
         stage('Trigger CD Pipeline') {
             when {
-                expression { return params.ENVIRONMENT != 'dev' }
+                allOf {
+                    expression { return params.ENVIRONMENT != 'dev' }
+                    expression {
+                        // Check if the build was triggered manually by a user
+                        def causes = currentBuild.getBuildCauses()
+                        for (cause in causes) {
+                            if (cause._class == 'hudson.model.Cause$UserIdCause') {
+                                return true
+                            }
+                        }
+                        return false
+                    }
+                }
             }
             steps {
                 echo "Triggering CD pipeline for ${params.ENVIRONMENT} with image tag ${env.BUILD_TAG_LABEL}..."

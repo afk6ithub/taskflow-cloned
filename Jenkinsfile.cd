@@ -113,6 +113,38 @@ spec:
         }
 
         // ====================================================================
+        // Stage 1.5: Image Security Scan
+        // ====================================================================
+        stage('Image Security Scan') {
+            steps {
+                container('oc') {
+                    withCredentials([usernamePassword(
+                        credentialsId: 'quay-credentials',
+                        usernameVariable: 'QUAY_USER',
+                        passwordVariable: 'QUAY_PASS'
+                    )]) {
+                        sh """
+                        echo "============================================"
+                        echo " RUNNING TRIVY VULNERABILITY SCAN"
+                        echo "============================================"
+                        
+                        echo "Downloading and installing Trivy..."
+                        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+                        
+                        echo "Scanning Image: \${FULL_IMAGE}"
+                        # Pass Quay credentials to Trivy so it can pull the image
+                        export TRIVY_USERNAME=\\$QUAY_USER
+                        export TRIVY_PASSWORD=\\$QUAY_PASS
+                        
+                        # Fail the pipeline (exit code 1) if CRITICAL or HIGH CVEs are found
+                        trivy image --exit-code 1 --severity CRITICAL,HIGH --no-progress \${FULL_IMAGE}
+                        """
+                    }
+                }
+            }
+        }
+
+        // ====================================================================
         // Stage 2: Verify Target Project
         // ====================================================================
         stage('Select OpenShift Project') {

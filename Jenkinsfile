@@ -134,7 +134,7 @@ spec:
                 stage('Unit Tests') {
                     steps {
                         container('node') {
-                            sh 'npx jest tests/unit --forceExit --detectOpenHandles --coverage --coverageDirectory=coverage/unit'
+                            sh 'JEST_JUNIT_OUTPUT_NAME="unit.xml" npx jest tests/unit --forceExit --detectOpenHandles --coverage --coverageDirectory=coverage/unit'
                         }
                     }
                 }
@@ -142,7 +142,7 @@ spec:
                 stage('Integration Tests') {
                     steps {
                         container('node') {
-                            sh 'npx jest tests/integration --forceExit --detectOpenHandles --coverage --coverageDirectory=coverage/integration'
+                            sh 'JEST_JUNIT_OUTPUT_NAME="integration.xml" npx jest tests/integration --forceExit --detectOpenHandles --coverage --coverageDirectory=coverage/integration'
                         }
                     }
                 }
@@ -276,6 +276,19 @@ spec:
         always {
 
             container('node') {
+                // Publish native Jenkins JUnit graphs
+                junit testResults: 'reports/junit/*.xml', allowEmptyResults: true
+
+                // Publish HTML Code Coverage Report
+                publishHTML(target: [
+                    allowMissing: true,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'coverage/lcov-report',
+                    reportFiles: 'index.html',
+                    reportName: 'Code Coverage Report'
+                ])
+
                 publishHTML(target: [
                     allowMissing: true,
                     alwaysLinkToLastBuild: true,

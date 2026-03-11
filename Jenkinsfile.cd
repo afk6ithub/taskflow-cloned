@@ -1,6 +1,7 @@
 // ============================================================================
 // TaskFlow CD Pipeline — OpenShift Deployment
 // Demonstrates: Rolling Update, Blue/Green, and Recreate strategies
+// Uses: OpenShift native builds (BuildConfig + oc start-build)
 // ============================================================================
 
 pipeline {
@@ -11,14 +12,6 @@ apiVersion: v1
 kind: Pod
 spec:
   containers:
-  - name: kaniko
-    image: gcr.io/kaniko-project/executor:debug
-    command: ["/busybox/cat"]
-    tty: true
-    resources:
-      limits:
-        memory: "4Gi"
-        cpu: "1"
   - name: oc
     image: quay.io/openshift/origin-cli:latest
     command: ["cat"]
@@ -53,10 +46,10 @@ spec:
     }
 
     environment {
-        REGISTRY       = 'quay.cognitoz.com'
-        IMAGE_NAME     = 'do400/taskflow'
-        TAG            = "${params.IMAGE_TAG ?: BUILD_NUMBER}"
-        FULL_IMAGE     = "${REGISTRY}/${IMAGE_NAME}:${TAG}"
+        REGISTRY        = 'quay.cognitoz.com'
+        IMAGE_NAME      = 'do400/taskflow'
+        TAG             = "${params.IMAGE_TAG ?: BUILD_NUMBER}"
+        FULL_IMAGE      = "${REGISTRY}/${IMAGE_NAME}:${TAG}"
         OCP_API         = 'https://api.ocp4.cognitoz.org:6443'
         PROJECT_DEV     = 'taskflow-dev'
         PROJECT_STAGING = 'taskflow-staging'
@@ -67,34 +60,52 @@ spec:
     stages {
 
         // ====================================================================
-        // Stage 1: Build Container Image & Push to Quay (using Kaniko)
+        // Stage 1: Build & Push Image using OpenShift BuildConfig
         // ====================================================================
         stage('Build & Push Image') {
             steps {
                 checkout scm
-                container('kaniko') {
+                container('oc') {
                     withCredentials([usernamePassword(
                         credentialsId: 'quay-credentials',
                         usernameVariable: 'QUAY_USER',
                         passwordVariable: 'QUAY_PASS'
                     )]) {
                         sh """
-                        echo "Setting up registry credentials..."
-                        mkdir -p /kaniko/.docker
-                        echo '{"auths":{"${REGISTRY}":{"username":"'\$QUAY_USER'","password":"'\$QUAY_PASS'"}}}' > /kaniko/.docker/config.json
+                        echo "============================================"
+                        echo " BUILDING IMAGE VIA OPENSHIFT BUILD"
+                        echo " Target: ${FULL_IMAGE}"
+                        echo "============================================"
 
-                        echo "Copying source to /build-context..."
-                        mkdir -p /build-context
-                        cp -r . /build-context/
+                        # Switch to target project
+                        oc project ${TARGET_PROJECT}
 
-                        echo "Building and pushing image: ${FULL_IMAGE}"
-                        /kaniko/executor \
-                          --context=/build-context \
-                          --dockerfile=/build-context/Dockerfile \
-                          --destination=${FULL_IMAGE} \
-                          --destination=${REGISTRY}/${IMAGE_NAME}:latest \
-                          --cache=false \
-                          --skip-tls-verify
+                        # Create/update push secret for Quay registry
+                        oc create secret docker-registry quay-push-secret \
+                          --docker-server=${REGISTRY} \
+                          --docker-username=\$QUAY_USER \
+                          --docker-password=\$QUAY_PASS \
+                          --dry-run=client -o yaml | oc apply -f -
+
+                        # Create BuildConfig if it doesn't exist yet
+                        oc get bc/taskflow 2>/dev/null || \
+                          oc new-build --binary --name=taskflow \
+                            --strategy=docker \
+                            --to-docker --to=${REGISTRY}/${IMAGE_NAME}:latest \
+                            --push-secret=quay-push-secret
+
+                        # Update BuildConfig output to current tag
+                        oc patch bc/taskflow -p '{"spec":{"output":{"to":{"kind":"DockerImage","name":"${FULL_IMAGE}"},"pushSecret":{"name":"quay-push-secret"}}}}'
+
+                        # Trigger build from local source directory
+                        echo "Starting OpenShift build..."
+                        oc start-build taskflow --from-dir=. --follow --wait
+
+                        echo "Build and push complete!"
+                        echo "Image: ${FULL_IMAGE}"
+
+                        # Also tag as latest
+                        oc tag --source=docker ${FULL_IMAGE} ${REGISTRY}/${IMAGE_NAME}:latest --insecure || true
                         """
                     }
                 }
@@ -102,8 +113,7 @@ spec:
         }
 
         // ====================================================================
-        // Stage 2: Switch to Target OpenShift Project
-        // Jenkins runs on this cluster, so the pod SA is already authenticated
+        // Stage 2: Verify Target Project
         // ====================================================================
         stage('Select OpenShift Project') {
             steps {

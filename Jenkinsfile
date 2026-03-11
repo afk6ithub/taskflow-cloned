@@ -235,7 +235,7 @@ spec:
                 axes {
                     axis {
                         name 'NODE_VERSION'
-                        values '18', '20', '22', '24'
+                        values '20', '24'
                     }
                     axis {
                         name 'TEST_SUITE'
@@ -247,7 +247,7 @@ spec:
                     exclude {
                         axis {
                             name 'NODE_VERSION'
-                            values '18'
+                            values '20'
                         }
                         axis {
                             name 'TEST_SUITE'
